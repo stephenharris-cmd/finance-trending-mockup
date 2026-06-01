@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Trending — Interactive Mockup</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f4f6f4;color:#2b2b2b;}
+  .topbar{background:#fff;border-bottom:4px solid #6aa84f;padding:14px 24px;display:flex;align-items:center;gap:16px;}
+  .brand{font-weight:700;font-size:22px;color:#3f6f4e;letter-spacing:.5px;}
+  .brand span{color:#6aa84f;}
+  .page-title{font-size:18px;font-weight:600;margin-left:8px;color:#444;}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 24px 4px;}
+  .period-group{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e0e4e0;border-radius:10px;padding:6px 8px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .period-label{font-size:12px;font-weight:600;color:#7a7a7a;margin:0 6px 0 4px;text-transform:uppercase;letter-spacing:.5px;}
+  .period-pill{display:flex;align-items:center;gap:6px;cursor:pointer;border:1px solid #d4dad4;background:#fafbfa;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:#4a5a4a;transition:all .15s;user-select:none;}
+  .period-pill:hover{border-color:#6aa84f;}
+  .period-pill.active{background:#6aa84f;border-color:#6aa84f;color:#fff;box-shadow:0 2px 6px rgba(106,168,79,.4);}
+  .period-pill .radio{font-size:14px;line-height:1;}
+  .community{font-size:12px;color:#777;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:14px 24px 32px;}
+  @media(max-width:1100px){.grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:720px){.grid{grid-template-columns:1fr;}}
+  .card{background:#fff;border:1px solid #e6eae6;border-radius:10px;padding:12px 14px 8px;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+  .card h3{margin:0 0 8px;font-size:13px;font-weight:600;color:#3f6f4e;}
+  .canvas-wrap{position:relative;height:210px;}
+  .foot{padding:8px 24px 30px;font-size:11px;color:#999;text-align:center;}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="brand">GARDANT <span>Performance Platform</span></div><div class="page-title">Finance · Trending</div></div>
+<div class="toolbar">
+  <div class="period-group" id="periodGroup"><span class="period-label">Period</span></div>
+  <div class="community">Community: <strong>All</strong></div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="foot">Gardant Management Solutions © 2026 — interactive mockup (sample data)</div>
+<script>
+var PERIODS = {
+  QoQ: { label:'Quarter over Quarter', cats:['Q3 25','Q4 25','Q1 26','Q2 26'] },
+  T6:  { label:'Trailing 6 Months',    cats:['Dec 25','Jan 26','Feb 26','Mar 26','Apr 26','May 26'] },
+  T12: { label:'Trailing 12 Months',   cats:['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'] },
+  YoY: { label:'Year over Year',       cats:['2022','2023','2024','2025','2026'] }
+};
+var GREEN_DARK='#3f6f4e', GREEN_MID='#6aa84f', GREEN_LIGHT='#8bc34a', ORANGE='#e8a33d', BLUE='#3f6fb0';
+function seeded(s){var x=Math.sin(s)*10000;return x-Math.floor(x);}
+function series(n,base,spread,so){var o=[];for(var i=0;i<n;i++){o.push(+(base+(seeded(i*1.7+so)-0.5)*spread).toFixed(2));}return o;}
+function cumulative(a){var s=0;return a.map(function(v){s+=v;return +s.toFixed(2);});}
+var CARD_DEFS=[
+  {id:'revenue',title:'Revenue',kind:'revLine'},
+  {id:'labor',title:'Labor % of Total Revenue',kind:'pctBar'},
+  {id:'ar',title:'Net A/R PDR',kind:'plainBar'},
+  {id:'noi',title:'NOI',kind:'revLine'},
+  {id:'noivar',title:'NOI Variance',kind:'plainBar'},
+  {id:'om',title:'OM',kind:'marginBar'}
+];
+var charts={};
+function datasetsFor(def,period){
+  var cats=PERIODS[period].cats,n=cats.length;
+  var pf={QoQ:1.0,T6:1.0,T12:0.6,YoY:1.4}[period];
+  var so={revenue:1,labor:2,ar:3,noi:4,noivar:5,om:6}[def.id];
+  if(def.kind==='revLine'){
+    var budget=series(n,def.id==='noi'?11*pf:35*pf,def.id==='noi'?3:9,so);
+    var actual=series(n,def.id==='noi'?11*pf:36*pf,def.id==='noi'?3:9,so+10);
+    return {labels:cats,datasets:[
+      {type:'bar',label:'Budget',backgroundColor:GREEN_MID,data:budget,order:3},
+      {type:'bar',label:'Actual',backgroundColor:GREEN_LIGHT,data:actual,order:3},
+      {type:'line',label:'Actual Cum',borderColor:ORANGE,backgroundColor:ORANGE,data:cumulative(actual),borderDash:[4,3],pointRadius:2,yAxisID:'y1',order:1},
+      {type:'line',label:'Budget Cum',borderColor:BLUE,backgroundColor:BLUE,data:cumulative(budget),pointRadius:2,yAxisID:'y1',order:2}
+    ],scales:{y:{beginAtZero:true},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false}}}};
+  }
+  if(def.kind==='pctBar'){return {labels:cats,datasets:[{type:'bar',label:def.title,backgroundColor:GREEN_DARK,data:series(n,33,4,so)}],scales:{y:{beginAtZero:true,ticks:{callback:function(v){return v+'%';}}}}};}
+  if(def.kind==='plainBar'){return {labels:cats,datasets:[{type:'bar',label:def.title,backgroundColor:GREEN_MID,data:series(n,def.id==='ar'?145:0.4,def.id==='ar'?40:0.7,so)}],scales:{y:{beginAtZero:true}}};}
+  if(def.kind==='marginBar'){return {labels:cats,datasets:[
+    {type:'bar',label:'Margin',backgroundColor:GREEN_DARK,data:series(n,30,5,so)},
+    {type:'bar',label:'Budget Margin',backgroundColor:GREEN_LIGHT,data:series(n,29,5,so+7)}
+  ],scales:{y:{beginAtZero:true,ticks:{callback:function(v){return v+'%';}}}}};}
+}
+function renderCard(def,period){
+  var cfg=datasetsFor(def,period);
+  if(charts[def.id]){charts[def.id].destroy();}
+  var ctx=document.getElementById('cv_'+def.id).getContext('2d');
+  charts[def.id]=new Chart(ctx,{data:{labels:cfg.labels,datasets:cfg.datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},title:{display:false}},scales:cfg.scales||{y:{beginAtZero:true}}}});
+  document.getElementById('ttl_'+def.id).textContent=def.title+' — '+PERIODS[period].label;
+}
+function renderAll(period){
+  CARD_DEFS.forEach(function(d){renderCard(d,period);});
+  document.querySelectorAll('.period-pill').forEach(function(el){
+    el.classList.toggle('active',el.dataset.p===period);
+    el.querySelector('.radio').textContent=el.dataset.p===period?'●':'○';
+  });
+}
+(function init(){
+  var pg=document.getElementById('periodGroup');
+  ['QoQ','T6','T12','YoY'].forEach(function(p){
+    var el=document.createElement('div');el.className='period-pill';el.dataset.p=p;
+    el.innerHTML='<span class="radio">○</span>'+p;
+    el.addEventListener('click',function(){renderAll(p);});
+    pg.appendChild(el);
+  });
+  var grid=document.getElementById('grid');
+  CARD_DEFS.forEach(function(d){
+    var c=document.createElement('div');c.className='card';
+    c.innerHTML='<h3 id="ttl_'+d.id+'">'+d.title+'</h3><div class="canvas-wrap"><canvas id="cv_'+d.id+'"></canvas></div>';
+    grid.appendChild(c);
+  });
+  function start(){ if(typeof Chart!=='undefined'){renderAll('T6');} else {setTimeout(start,100);} }
+  start();
+})();
+</script>
+</body>
+</html>
